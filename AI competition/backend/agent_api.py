@@ -45,6 +45,12 @@ def load_case(code: str, source: str):
     if source == "actual":
         if os.getenv("AGENT_ALLOW_ACTUAL", "false").lower() != "true":
             raise HTTPException(403, "真實資料入口預設關閉；僅限授權本機啟用 AGENT_ALLOW_ACTUAL=true。")
+        if os.getenv("SCHOOL_STORAGE_CONFIG"):
+            from backend.school_storage import config, snapshot
+            try:
+                return CourseCase.model_validate(snapshot(config()["snapshots"], code))
+            except FileNotFoundError:
+                raise HTTPException(404, "查無指定學校與批次的候選快照。") from None
         directory = ROOT / "outputs/agent"
     else:
         directory = ROOT / "public_demo/agent_cases"

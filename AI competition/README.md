@@ -140,3 +140,19 @@ Power BI 作為主要展示與查詢介面，讓承辦人不用操作 Python 或
 最後用 Desktop 開啟新版 EMI.pbip 並重新整理。產生器重跑會覆寫對應輸出定義；手動微調後請另存工作副本。報表、教師明細與資料均只留本機，未發布雲端。
 
 目前只保留兩個展示入口：`public_demo/EMI_Public.pbix`（公開合成版）與 `outputs/powerbi_hiring_style/EMI.pbip`（本機真實資料版）。舊的一頁式、早期兩頁式與重複背景圖已清理。前述產生器仍是新版的建置步驟，中繼檔改放被 Git 排除的 `tmp/powerbi_build/`，不再列為獨立展示版本；`Employee Hiring and History.pbix` 是新版重建所需的原始版型，保留於本機。
+
+其他學校提供開課匯出檔時，依[跨校進件與欄位映射](AGENT_API_ARCHITECTURE.md#跨校開課資料進件本機工具)轉換後再建置候選快照。
+
+
+## 書面報告
+
+目前版本為 17 頁：[PowerPoint](pitch/campus.pptx)、[Typst 原始碼](pitch/campus.typ)及[圖表預覽](pitch/agent-diagnostics.html)。報告區分已完成工具與待整合的 LLM 診斷流程；方法與設計依據見[架構說明](AGENT_API_ARCHITECTURE.md#設計原型由-llm-選擇統計方法的循環)及[診斷研究](evaluation/agent_diagnostics.md)。封面署名暫留空。
+
+在本目錄重新產製圖表與 PDF：
+
+```sh
+uv run --locked --with lxml python pitch/build_diagnostics.py
+typst compile pitch/campus.typ ../campus.pdf
+```
+
+需要 Typst 與 Noto Sans CJK TC 字型。產生器以現有 `campus.pptx` 和 `campus.typ` 為輸入，更新可編輯圖表、SVG、HTML、頁序與跨頁引用；一般文字頁須同步維護 PPTX 與 Typst。請保留已提交的 PPTX，不要當作可刪除的中間檔。PDF 依專案忽略規則留在本機。

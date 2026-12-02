@@ -19,7 +19,7 @@ SCORES = {"同課經驗": "same_course_points", "正式 EMI": "formal_emi_points
           "新近性": "overall_recency_points"}
 
 
-def build(path, course_code="CE2005", show_names=False, full_pool=False):
+def build(path, course_code="CE2005", show_names=False, full_pool=False, version="115-0012-csv"):
     rows = pd.read_csv(path, usecols=list(COLUMNS), dtype=str, keep_default_na=False).rename(columns=COLUMNS)
     rows = rows.apply(lambda col: col.str.strip())
     rows = rows.loc[rows.term_code.isin(TERMS) & rows.serial.ne("")]
@@ -40,7 +40,7 @@ def build(path, course_code="CE2005", show_names=False, full_pool=False):
                     for r in history.itertuples()]
         candidates.append({"id": f"R{c['rank']}", "name": c["instructor_name"] if show_names else f"候選教師 {c['rank']}",
                            "scores": {k: c[v] for k,v in SCORES.items()}, "evidence": evidence})
-    return {"course_code": args.course_code, "version": "115-0012-csv", "candidates": candidates,
+    return {"course_code": args.course_code, "version": version, "candidates": candidates,
             "candidate_pool_complete": full_pool}
 
 
@@ -51,6 +51,8 @@ if __name__ == "__main__":
     parser.add_argument("--show-names", action="store_true", help="僅限授權本機展示真實教師姓名")
     parser.add_argument("--all-required", action="store_true")
     parser.add_argument("--full-pool", action="store_true", help="Agent/SMAA 完整候選池，另存 outputs/agent，不覆寫既有前三名")
+    parser.add_argument("--output-dir", type=Path, help="候選快照輸出目錄，可依學校與批次隔離")
+    parser.add_argument("--version", default="115-0012-csv", help="學校與來源批次標記")
     options = parser.parse_args()
     codes = [options.course_code]
     if options.all_required:
@@ -62,9 +64,9 @@ if __name__ == "__main__":
     for code in codes:
         if not code.isalnum():
             raise ValueError("課號必須為英數字")
-        case = build(options.offerings, code, options.show_names, options.full_pool)
+        case = build(options.offerings, code, options.show_names, options.full_pool, options.version)
         folder = "agent" if options.full_pool else "demo"
-        dest = HERE / f"outputs/{folder}/{code}.json"
+        dest = (options.output_dir or HERE / "outputs" / folder) / f"{code}.json"
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.with_suffix(".tmp").write_text(json.dumps(case, ensure_ascii=False), encoding="utf-8")
         dest.with_suffix(".tmp").replace(dest)

@@ -23,6 +23,12 @@ reports = [
 notebook = [
     "ipykernel>=6.29,<8",
 ]
+storage = [
+    "azure-storage-blob>=12.31.1",
+    "psycopg[binary]>=3.3.9",
+    "pymysql>=1.2.4",
+    "sqlalchemy>=2.1.9",
+]
 
 [tool.uv]
 package = false
