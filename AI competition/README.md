@@ -42,7 +42,7 @@ flowchart TD
 
 **60／20／20在此篩選子集中最低，是篩選條件造成的結果，不能作為它最佳的證明。**另有6組RMSE較低未畫在此圖，全部保留在完整表格中。37組最低為50／20／30（5.528），60／20／20（6.610）排名第7。各點其餘權重也不同，不把圖形解讀為單獨增加授課權重的效果；合成標記也不是真實適任驗證。
 
-[完整37組、篩選方式與限制](evaluation/fixed_weight_grid_demo/README.md)｜[完整結果CSV](evaluation/fixed_weight_grid_demo/all_weights.csv)｜[本圖31組CSV](evaluation/fixed_weight_grid_demo/baseline_higher_rmse_scatter.csv)｜[更新簡報（第13頁）](pitch/EMI師資評估_固定權重散點圖.pptx)
+[完整37組、篩選方式與限制](evaluation/fixed_weight_grid_demo/README.md)｜[完整結果CSV](evaluation/fixed_weight_grid_demo/all_weights.csv)｜[本圖31組CSV](evaluation/fixed_weight_grid_demo/baseline_higher_rmse_scatter.csv)｜[目前定稿簡報](pitch/campus.pptx)
 
 ```powershell
 uv run --locked python src/compare_fixed_weight_grid.py --synthetic-demo --output evaluation/fixed_weight_grid_demo
@@ -164,13 +164,12 @@ Power BI 作為主要展示與查詢介面，讓承辦人不用操作 Python 或
 
 ## 書面報告
 
-目前版本為 17 頁：[PowerPoint](pitch/campus.pptx)、[Typst 原始碼](pitch/campus.typ)及[圖表預覽](pitch/agent-diagnostics.html)。報告區分已完成工具與待整合的 LLM 診斷流程；方法與設計依據見[架構說明](AGENT_API_ARCHITECTURE.md#設計原型由-llm-選擇統計方法的循環)及[診斷研究](evaluation/agent_diagnostics.md)。封面署名暫留空。
+目前以使用者手動整理的 **19頁定稿**作為主要版本：[下載 PowerPoint（含內嵌 Demo 影片）](pitch/campus.pptx)。第19頁為示範影片，長約4分21秒；下載後以Microsoft PowerPoint開啟，在投影片放映模式點選影片播放。GitHub網頁不提供完整PowerPoint影片播放。
 
-在本目錄重新產製圖表與 PDF：
+上傳副本只壓縮內嵌影片，保持19頁、全部文字與版面、播放設定、1912×1076解析度、30fps及完整片長。PPTX由約289MB降至約11.5MB；使用者的本機原始定稿保留。影片使用H.264視訊與AAC音訊，沒有外部影片檔案依賴。
 
-```sh
-uv run --locked --with lxml python pitch/build_diagnostics.py
-typst compile pitch/campus.typ ../campus.pdf
-```
+已檢查封裝CRC、內嵌媒體關聯、完整影音解碼及抽樣畫面。僅影片媒體內容變更，其他封裝項目內容一致；尚未在PowerPoint介面實測點播。若採3分鐘成果發表，4分21秒影片需另行挑選播放片段。
 
-需要 Typst 與 Noto Sans CJK TC 字型。產生器以現有 `campus.pptx` 和 `campus.typ` 為輸入，更新可編輯圖表、SVG、HTML、頁序與跨頁引用；一般文字頁須同步維護 PPTX 與 Typst。請保留已提交的 PPTX，不要當作可刪除的中間檔。PDF 依專案忽略規則留在本機。
+舊版[Typst原始碼](pitch/campus.typ)、[圖表預覽](pitch/agent-diagnostics.html)及`pitch/build_diagnostics.py`保留作17頁歷史版本參考，未同步使用者手動定稿，請勿用舊產生器覆寫目前19頁簡報。方法與設計依據仍可參閱[架構說明](AGENT_API_ARCHITECTURE.md#設計原型由-llm-選擇統計方法的循環)及[診斷研究](evaluation/agent_diagnostics.md)。
+
+格式參考：[Microsoft支援的影片格式](https://support.microsoft.com/en-us/powerpoint/video-and-audio-file-formats-supported-in-powerpoint)。
