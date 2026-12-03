@@ -34,6 +34,24 @@ flowchart TD
 - **權重與問卷尚未校準；下方歷史回測不能作為此整合評分已驗證的證據。**
 - [計分、缺答與實作說明](INTEGRATED_SCORING.md)；API：`POST /api/assistant/integrated`。
 
+## 固定權重 Grid 比較：基準與較高誤差散點圖
+
+以同一批 **156 筆合成標記**比較37組固定權重，每組全期固定，不逐期改權重。下圖依觀察到的 **RMSE ≥ 6.610** 篩選，包含60／20／20基準與30組較高誤差設定，共31點；X軸為授課歷史權重（%），Y軸為RMSE（越小越好），標記部分完整權重，不加連線。
+
+![固定權重基準與較高誤差組合的RMSE散點圖](evaluation/fixed_weight_grid_demo/baseline_higher_rmse_scatter.png)
+
+**60／20／20在此篩選子集中最低，是篩選條件造成的結果，不能作為它最佳的證明。**另有6組RMSE較低未畫在此圖，全部保留在完整表格中。37組最低為50／20／30（5.528），60／20／20（6.610）排名第7。各點其餘權重也不同，不把圖形解讀為單獨增加授課權重的效果；合成標記也不是真實適任驗證。
+
+[完整37組、篩選方式與限制](evaluation/fixed_weight_grid_demo/README.md)｜[完整結果CSV](evaluation/fixed_weight_grid_demo/all_weights.csv)｜[本圖31組CSV](evaluation/fixed_weight_grid_demo/baseline_higher_rmse_scatter.csv)｜[更新簡報（第13頁）](pitch/EMI師資評估_固定權重散點圖.pptx)
+
+```powershell
+uv run --locked python src/compare_fixed_weight_grid.py --synthetic-demo --output evaluation/fixed_weight_grid_demo
+uv run --locked --extra reports python src/render_fixed_weight_grid.py
+uv run --locked --extra reports python src/render_weight_scatter.py
+```
+
+以下保留先前的逐期估計流程作方法比較，不代表目前展示已採用學得權重。
+
 ## 權重的滾動 RMSE 校準
 
 已新增非負且合計為1的權重估計程式，逐期用先前已取得的專家評分訓練，再測下一期；與固定60/20/20、等權、只看授課及訓練均分比較。**目前沒有真人專家標記，只有明確標示的合成流程驗證**：13個測試學期、156筆測試案例，估計權重RMSE=5.51，固定權重=6.61；不是實際適任效果，不會自動部署權重。
