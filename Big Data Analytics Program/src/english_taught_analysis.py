@@ -75,6 +75,7 @@ def read_sources(args: argparse.Namespace):
     """)
     offerings = frame(args.mysql, args.login_path, args.database, f"""
         SELECT o.offering_id, o.term_code, o.course_code, o.course_name,
+               o.department_code AS offering_department_code,
                o.teaching_language_raw AS teaching_language,
                o.offering_status_raw AS offering_status,
                {emi_expression} AS emi_raw,
@@ -187,6 +188,7 @@ def prepare(mapping, student_terms, offerings, records, degree_scope="confirmed"
     attempts["score_ok"] = attempts.score_ok.astype(bool)
     attempts["target"] = (
         ~attempts.course_code.str.startswith("LN") &
+        ~attempts.course_code.str.startswith(("CC", "GS")) &
         ~attempts.course_name.str.contains("大一英文|進修英文|TOEIC|英文能力鑑定|英語能力鑑定", regex=True) &
         ~attempts.english_level.isin(LEVELS[:-1]) &
         attempts.teaching_language.isin(["英語", "國語", "部份英語"])

@@ -12,11 +12,6 @@ dependencies = [
 [project.optional-dependencies]
 reports = [
     "matplotlib>=3.9,<4",
-    "pillow>=10,<13",
-    "reportlab>=4,<5",
-]
-notebook = [
-    "ipykernel>=6.29,<8",
 ]
 
 [tool.uv]

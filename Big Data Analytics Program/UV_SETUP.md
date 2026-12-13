@@ -1,33 +1,11 @@
-# Python 環境與套件版本（uv）
+# 本機分析環境
 
-`pyproject.toml` 列出直接依賴，`uv.lock` 鎖定完整依賴版本，`.python-version` 指定預設 Python 3.13。三者應一同納入 Git；`.venv/` 只留在本機。程式碼版本與協作仍使用 Git，uv 管理 Python、虛擬環境和套件版本。
-
-## 初次安裝
-
-在專案根目錄使用 PowerShell：
-
-```powershell
-uv sync --locked
-uv run --locked python .\src\analyze_undergraduate_eight_plus.py
-```
-
-產出 PDF 報告或使用本機 notebook 時，按需要安裝額外依賴：
+在研究子專案目錄使用 PowerShell。uv.lock 和 .python-version 固定套件與 Python 版本。
 
 ```powershell
 uv sync --locked --extra reports
-uv sync --locked --extra notebook
-uv sync --locked --all-extras
+uv run --locked --extra reports python src/analyze_elective_sequences.py
+uv run --locked python src/analyze_first_return.py
 ```
 
-報告腳本需要本機資料與中文字型；分析腳本仍需既有 MySQL 與 `codex-local` login path。上述指令不會下載或匯入受保密協議保護的校務資料。
-
-## 更新依賴
-
-```powershell
-uv add "pandas>=2.2,<3"
-uv add --optional reports "reportlab>=4,<5"
-uv lock
-uv sync --locked
-```
-
-套件版本修改後，將 pyproject.toml 和 uv.lock 一起提交。依賴統一由這兩個檔案管理，已移除重複的 requirements.txt。
+校務查詢需本機已授權的資料庫、系所分類檔及 MySQL login-path。已有八期序列頻數時，首次再修分析只讀該本機彙總。更新套件後以 uv lock 更新鎖定檔。
