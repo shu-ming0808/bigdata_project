@@ -18,6 +18,8 @@
 
 用 `uv run --locked python src/analyze_switch_path_shapes.py` 將後三期分成未修、立即單期、延後單期、連續與中斷後返回五類。固定分母比較各類差異，並檢查放寬八期條件與改用較廣課程組成後的結果。
 
+用 `uv run --locked python src/analyze_elective_workload.py` 重算後三期專業選修的班次及選課學分，並查中英文選修是出現在同一期還是分開各期。部分英語單列。兩種語言及總量皆保留同一個追蹤分母。
+
 ## 在專案目錄重跑
 
 ```powershell
