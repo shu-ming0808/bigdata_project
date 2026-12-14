@@ -22,6 +22,8 @@
 
 用 `uv run --locked python src/analyze_elective_parallel_destinations.py` 盤點同課同學期的中、英語專業選修，核對全校與本系的開課機會、學生實際選入，以及能否在相同課程與學期比較兩側的語言班。
 
+用 `uv run --locked python src/analyze_longer_elective_followup.py` 以五期皆可觀察的固定樣本計算逐期累積選入，並檢查遺漏期間的比例界限及逐課排除後的模型可估性。
+
 ## 在專案目錄重跑
 
 ```powershell

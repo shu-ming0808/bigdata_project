@@ -261,7 +261,7 @@ def sequence_sensitivity(events):
     save("participant_route_summary",composition.groupby(["post","first","one_term"]).size().rename("n").reset_index())
 
 
-def broad_followup_anchors(catalog, enrolments, broad_roster):
+def broad_followup_anchors(catalog, enrolments, broad_roster, *, max_followup=3):
     """Construct course starts without requiring eight consecutive visible terms."""
     candidates = pd.read_csv(OUT/"study_courses.csv",dtype=str).rename(columns={"department":"dept_name"})
     candidates["switch"] = candidates.first_english_term.map(ORDER)
@@ -283,7 +283,7 @@ def broad_followup_anchors(catalog, enrolments, broad_roster):
                             on=["student_key","term_code"],validate="many_to_one")
     anchors["home"] = anchors.department_code.eq(anchors.opening).astype(int)
     lookup = broad_roster.set_index(["student_key","order"]).active
-    for lag in (-1,1,2,3):
+    for lag in (-1,*range(1,max_followup+1)):
         key = pd.MultiIndex.from_arrays([anchors.student_key,anchors.order+lag])
         anchors[f"bit{lag}"] = lookup.reindex(key).to_numpy()
     return anchors
