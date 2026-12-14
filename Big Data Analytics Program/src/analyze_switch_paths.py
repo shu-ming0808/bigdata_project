@@ -20,7 +20,7 @@ def save(name, df):
     df.to_csv(OUT / (name + ".csv"), index=False, encoding="utf-8-sig")
 
 
-def load(*, audit=False, include_roster=False):
+def load(*, audit=False, include_roster=False, provisional_followup=False):
     args = argparse.Namespace(mysql=DEFAULT_MYSQL, login_path="codex-local",
                               database="ncu_course_flow_1150012", department_rules=HERE/"undergraduate_department_rules.json")
     meta = frame(args.mysql, args.login_path, args.database, """
@@ -62,15 +62,17 @@ def load(*, audit=False, include_roster=False):
     mapping, st, offerings, raw = read_sources(args)
     roster, _, attempts = prepare(mapping,st,offerings,raw,degree_scope="observed_undergraduate",exclude_english_major=False)
     del raw, _, offerings
-    roster=roster[roster.term_code.le("1142")].copy()
+    audit_end = "1151" if provisional_followup else "1142"
+    roster=roster[roster.term_code.le(audit_end)].copy()
     roster["order"]=roster.term_code.map(ORDER)
     if include_roster:
         broad_roster = roster[["student_key","term_code","order","department_code"]].copy()
+    roster = roster[roster.term_code.le("1142")].copy()
     roster["position"]=roster.order-roster.groupby("student_key").order.transform("min")+1
     roster=roster[roster.position.le(8)].copy()
     sizes=roster.groupby("student_key").size()
     roster=roster[roster.student_key.isin(sizes[sizes.eq(8)].index)]
-    att=attempts[attempts.selected & attempts.term_code.le("1142")].merge(
+    att=attempts[attempts.selected & attempts.term_code.le(audit_end)].merge(
         meta[["offering_id","solo","professional","attr","degree","teacher","opening"]],on="offering_id",validate="many_to_one")
     del attempts
     valid=att[att.solo & att.professional]
@@ -135,7 +137,7 @@ def load(*, audit=False, include_roster=False):
         ["student_key","term_code","opening","course_code"]).copy()
     choices["order"]=choices.term_code.map(ORDER)
     # Course history is used only for a retrospective destination audit, never for forecasting.
-    hist = meta[meta.term_code.le("1142") & meta.professional & meta.attr.eq("選修")]
+    hist = meta[meta.term_code.le(audit_end) & meta.professional & meta.attr.eq("選修")]
     hist = hist.groupby(["opening", "course_code"]).agg(
         names=("course_name","nunique"), terms=("term_code","nunique"),
         english_only=("lang",lambda a: a.eq("英語").all()), has_mandarin=("lang",lambda a: a.eq("國語").any()))
@@ -162,7 +164,7 @@ def load(*, audit=False, include_roster=False):
              "allocation_label","registration_label","score_ok","credits_num"]].rename(
             columns={"course": "course_code"}).drop_duplicates()
         if include_roster:
-            english_major = st.loc[st.department_code.eq("1002") & st.term_code.le("1142"),"student_key"]
+            english_major = st.loc[st.department_code.eq("1002") & st.term_code.le(audit_end),"student_key"]
             course_options = course_options[~course_options.student_key.isin(english_major)]
             broad_roster = broad_roster[~broad_roster.student_key.isin(english_major)].copy()
             broad_roster = broad_roster.merge(unknown[keys].drop_duplicates().assign(ambiguous=True),
