@@ -29,11 +29,20 @@ def wild_bases(z, v, residual, membership, signs):
     return signs @ delta, signs @ group_scores.T
 
 
-def restricted_sign_test(z, v, y, groups, rank, beta, se):
+def sign_design(groups):
     membership = pd.get_dummies(groups, dtype=float).to_numpy()
+    signs = np.array(list(product([-1.0, 1.0], repeat=membership.shape[1])))
+    return membership, signs
+
+
+def sign_probability(delta, star_se, observed_t):
+    # Include ties, including the original outcomes recreated by all-positive signs.
+    return np.mean(np.abs(delta) >= (observed_t - 1e-10) * star_se - 1e-13)
+
+
+def restricted_sign_test(z, v, y, groups, rank, beta, se):
+    membership, signs = sign_design(groups)
     count = membership.shape[1]
-    # All sign configurations, including both directions. Two-sided ties are retained.
-    signs = np.array(list(product([-1.0, 1.0], repeat=count)))
     base_delta, base_scores = wild_bases(z, v, y, membership, signs)
     null_delta, null_scores = wild_bases(z, v, v, membership, signs)
     factor = np.sqrt(cr1(count, len(v), rank)) / (v @ v)
@@ -42,7 +51,7 @@ def restricted_sign_test(z, v, y, groups, rank, beta, se):
         delta = base_delta - null * null_delta
         star_se = factor * np.linalg.norm(base_scores - null * null_scores, axis=1)
         observed_t = abs(beta - null) / se
-        return np.mean(np.abs(delta) >= (observed_t - 1e-10) * star_se - 1e-13)
+        return sign_probability(delta, star_se, observed_t)
 
     # Invert on a declared percentage-point grid, retaining separate accepted components.
     grid = np.arange(-100, 100.125, 0.25)
@@ -95,11 +104,64 @@ def summarize(events, name):
     return rows, wild, dependence
 
 
+def pathway_family(events, name):
+    events = events.reset_index(drop=True)
+    paths = {
+        "never": "000", "only_first": "100", "only_second": "010",
+        "only_third": "001", "consecutive": "011 110 111", "return": "101",
+    }
+    outcomes = pd.DataFrame({key: events.seq.isin(codes.split()).astype(int) for key, codes in paths.items()})
+    if not outcomes.sum(axis=1).eq(1).all():
+        raise ValueError("Every complete sequence must belong to exactly one path")
+    # In percentage points, this is the difference between the two single-term contrasts.
+    outcomes["third_minus_second"] = outcomes.only_third - outcomes.only_second
+    z, root = weighted_design(events, FIXED)
+    matrix = np.column_stack([events.post, outcomes]) * root[:, None]
+    adjusted = matrix - z @ np.linalg.lstsq(z, matrix, rcond=None)[0]
+    v, residuals = adjusted[:, 0], adjusted[:, 1:]
+    denom = v @ v
+    if denom < 1e-8:
+        raise ValueError(f"No residual comparison in {name}")
+    beta = v @ residuals / denom
+    rank = np.linalg.matrix_rank(z) + 1
+    membership, signs = sign_design(events.opening)
+    groups = membership.shape[1]
+    df = min(groups, events.student_key.nunique()) - 1
+    simultaneous_t = t.ppf(1 - .025 / outcomes.shape[1], df)
+    factor = np.sqrt(cr1(groups, len(events), rank)) / denom
+    rows = []
+    for i, key in enumerate(outcomes):
+        scores = pd.Series(v * (residuals[:, i] - v * beta[i]) / denom)
+        by_opening = cluster_variance(scores, events.opening, rank)
+        by_person = cluster_variance(scores, events.student_key, rank)
+        by_pair = cluster_variance(scores, [events.opening, events.student_key], rank)
+        variance = by_opening + by_person - by_pair
+        half = simultaneous_t * np.sqrt(variance) if variance >= 0 else np.nan
+        delta, draws = wild_bases(z, v, residuals[:, i], membership, signs)
+        p = sign_probability(delta, factor * np.linalg.norm(draws, axis=1),
+                             abs(beta[i]) / np.sqrt(by_opening)) if by_opening > 0 else 1.0
+        rows.append(dict(sample=name, path=key, starts=len(events), courses=events.target.nunique(),
+                         opening_units=groups, pre_rate=outcomes[key][events.post.eq(0)].mean(),
+                         post_rate=outcomes[key][events.post.eq(1)].mean(), pp=100 * beta[i],
+                         simultaneous_low=100 * (beta[i] - half), simultaneous_high=100 * (beta[i] + half),
+                         p_sign=p))
+    # Holm step-down adjustment uses the same seven contrasts in each sample.
+    ordered = sorted(rows, key=lambda row: row["p_sign"])
+    adjusted_p = np.maximum.accumulate([min(1, (len(ordered) - i) * row["p_sign"])
+                                        for i, row in enumerate(ordered)])
+    for row, p in zip(ordered, adjusted_p, strict=True):
+        row["p_holm"] = p
+    if not np.isclose(beta[:len(paths)].sum(), 0) or not np.isclose(beta[-1], beta[3] - beta[2]):
+        raise ValueError("Expected additivity in the common-weight model")
+    return rows
+
+
 def main():
     source, _, enrolments, catalog, _, broad_roster = load(audit=True, include_roster=True)
     main_events = eligible(construct(source))
     broad = broad_followup_anchors(catalog, enrolments, broad_roster, max_followup=3)
-    samples = {"primary": main_events, "visible_broad": eligible(observed_followup(broad, 3))}
+    visible = observed_followup(broad, 3)
+    samples = {"primary": main_events, "visible_broad": eligible(visible)}
     rows, wild, dependence = [], [], []
     for name, events in samples.items():
         intervals, tests, counts = summarize(events, name)
@@ -110,6 +172,9 @@ def main():
     save("inference_intervals", rows)
     save("inference_sign_tests", wild)
     save("inference_dependence", dependence)
+    path_samples = dict(samples, visible_same_courses=eligible(visible[visible.target.isin(main_events.target)]))
+    save("inference_path_family", [row for name, events in path_samples.items()
+                                  for row in pathway_family(events, name)])
 
 
 if __name__ == "__main__":
