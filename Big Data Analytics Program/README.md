@@ -32,6 +32,8 @@
 
 同一程式會在各起點後三期核對兩門目的課的開班語言和實際選入，再將該目的課改按任一語言納計或從路徑移除。可在本機查閱 `audit_timing_case_all_language_slots.csv` 及 `audit_timing_case_path_recoding.csv`。
 
+`audit_timing_case_contemporaneous_reference.csv` 另外列出與起點學生在日曆學期、所屬系所和觀察位置相同，但當期未見選入起點課的參照學生。參照格至少五人，並列出受涵蓋的起點人數與標準化參照率。觀察位置依首次可見學期推算。
+
 ## 在專案目錄重跑
 
 ```powershell

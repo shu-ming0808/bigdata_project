@@ -2,7 +2,7 @@
 import numpy as np
 import pandas as pd
 
-from analyze_switch_paths import TERMS, construct, eligible, load, weighted_design
+from analyze_switch_paths import ORDER, TERMS, construct, eligible, load, weighted_design
 from analyze_switch_transitions import broad_followup_anchors, observed_followup
 from audit_switch_pathways import FIXED, KEYS, link_windows, save
 
@@ -137,6 +137,46 @@ def language_invariant_case_paths(events, catalog, enrolments, sample):
     return pd.concat(summaries, ignore_index=True), pd.concat(slots, ignore_index=True)
 
 
+def contemporaneous_case_reference(events, roster, enrolments):
+    """Describe destination enrolment among comparable visible students without the anchor."""
+    cohort = roster.assign(position=roster.order - roster.groupby("student_key").order.transform("min") + 1)
+    visible = cohort.set_index(["student_key", "order"]).index
+    for lag in (1, 2, 3):
+        cohort = cohort[pd.MultiIndex.from_arrays([cohort.student_key, cohort.order + lag]).isin(visible)]
+    keys = ["term_code", "department_code", "position"]
+    rows = []
+    for target, (opening, course, lag) in TIMING_CASES.items():
+        study = events[events.target.eq(target)].copy()
+        # Exclude students with a selection of the anchor in the audited records.
+        # Do not infer whether other students were required to take the anchor.
+        (anchor_opening,) = study.opening.unique()
+        anchor_attempts = enrolments[enrolments.opening.eq(anchor_opening) & enrolments.course_code.eq(target)]
+        selected_anchor = anchor_attempts.set_index(["student_key", "term_code"]).index
+        peers = cohort[~cohort.set_index(["student_key", "term_code"]).index.isin(selected_anchor)]
+        peers = peers.merge(study[keys].drop_duplicates(), on=keys, validate="many_to_one")
+        destination = enrolments[enrolments.opening.eq(opening) & enrolments.course_code.eq(course)
+                                  & enrolments.attr.eq("選修")].copy()
+        destination["order"] = destination.term_code.map(ORDER)
+        selected_destination = destination.set_index(["student_key", "order"]).index
+        for frame in (study, peers):
+            expected = pd.MultiIndex.from_arrays([frame.student_key, frame.order + lag])
+            frame["selected"] = expected.isin(selected_destination)
+        cells = study.groupby(keys).selected.agg(starts="size", selected="sum")
+        peer_cells = peers.groupby(keys).selected.agg(peer_n="size", peer_selected="sum")
+        cells = cells.join(peer_cells).fillna({"peer_n": 0, "peer_selected": 0}).reset_index()
+        cells["supported"] = cells.peer_n.ge(5)
+        for term, subset in cells.groupby("term_code"):
+            match = subset[subset.supported]
+            expected_selected = (match.starts * match.peer_selected / match.peer_n).sum()
+            rows.append(dict(target=target, course_code=course, term_code=term, lag=lag,
+                             starts=subset.starts.sum(), selected=subset.selected.sum(),
+                             matched_starts=match.starts.sum(), matched_selected=match.selected.sum(),
+                             peer_n=match.peer_n.sum(), peer_selected=match.peer_selected.sum(),
+                             standardized_peer_rate=(expected_selected / match.starts.sum()
+                                                     if match.starts.sum() else np.nan)))
+    return pd.DataFrame(rows)
+
+
 def main():
     source, english, enrolments, catalog, _, roster = load(audit=True, include_roster=True)
     events = eligible(construct(source)).reset_index(drop=True)
@@ -154,6 +194,7 @@ def main():
     visible = language_invariant_case_paths(same_courses, catalog, enrolments, "visible")
     save("timing_case_path_recoding", pd.concat([primary[0], visible[0]], ignore_index=True))
     save("timing_case_all_language_slots", pd.concat([primary[1], visible[1]], ignore_index=True))
+    save("timing_case_contemporaneous_reference", contemporaneous_case_reference(same_courses, roster, enrolments))
     print(f"Reconciled second- and third-term routes for {len(events)} starts.", flush=True)
 
 
