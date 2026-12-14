@@ -20,6 +20,8 @@
 
 用 `uv run --locked python src/analyze_elective_workload.py` 重算後三期專業選修的班次及選課學分，並查中英文選修是出現在同一期還是分開各期。部分英語單列。兩種語言及總量皆保留同一個追蹤分母。
 
+用 `uv run --locked python src/analyze_elective_parallel_destinations.py` 盤點同課同學期的中、英語專業選修，核對全校與本系的開課機會、學生實際選入，以及能否在相同課程與學期比較兩側的語言班。
+
 ## 在專案目錄重跑
 
 ```powershell
