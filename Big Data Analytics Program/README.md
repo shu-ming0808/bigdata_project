@@ -24,6 +24,8 @@
 
 用 `uv run --locked python src/analyze_longer_elective_followup.py` 以五期皆可觀察的固定樣本計算逐期累積選入，並檢查遺漏期間的比例界限及逐課排除後的模型可估性。
 
+用 `uv run --locked python src/analyze_destination_language_change.py` 固定起點後的相對期別，要求目的課在對應學期都開課，再分辨另一側也開英語、整批轉英語或退回非全英語的課號。對整批轉換的課同時核對任一授課語言及英語班的選入。兩種分母口徑與較廣樣本可在 `audit_destination_language_transition_counts.csv` 查閱。
+
 ## 在專案目錄重跑
 
 ```powershell

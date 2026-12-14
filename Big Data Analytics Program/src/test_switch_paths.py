@@ -4,10 +4,24 @@ from unittest.mock import patch
 import numpy as np
 import pandas as pd
 
+from analyze_destination_language_change import build_destination_status
 from analyze_switch_paths import compare_destination_languages, construct, eligible, fit
 
 
 class SwitchPathsTests(unittest.TestCase):
+    def test_destination_must_be_available_in_every_matched_term(self):
+        starts = pd.DataFrame({"target": "X", "post": [0, 0, 1, 1], "order": [0, 2, 4, 6]})
+        catalog = pd.DataFrame(
+            [("complete",1,"國語"),("complete",3,"國語"),("complete",5,"英語"),("complete",7,"英語"),
+             ("missing",1,"國語"),("missing",5,"英語"),("missing",7,"英語"),
+             ("mixed",1,"國語"),("mixed",3,"國語"),("mixed",5,"英語"),("mixed",7,"英語"),("mixed",7,"國語")],
+            columns=["course_code","order","lang"],
+        ).assign(opening="D", course_name=lambda x: x.course_code, attr="選修", professional=True, solo=True)
+        status = build_destination_status(starts, catalog)
+        self.assertEqual(status.loc[("X", 1, "D", "complete")], "strict_to_english")
+        self.assertEqual(status.loc[("X", 1, "D", "missing")], "other")
+        self.assertEqual(status.loc[("X", 1, "D", "mixed")], "other")
+
     def test_missing_followup_is_not_an_inactive_term(self):
         events = pd.DataFrame({"role": ["target"] * 3, "bit-1": [0, np.nan, 1],
                                "bit1": [0, 1, 1], "bit2": [1, 0, np.nan],
