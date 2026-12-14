@@ -158,7 +158,8 @@ def load(*, audit=False, include_roster=False):
     case_attempts["order"] = case_attempts.term_code.map(ORDER)
     if audit:
         course_options = att.loc[att.solo & att.professional & att.teaching_language.isin(["英語","國語","部份英語"]),
-            ["student_key","term_code","offering_id","opening","course","degree","attr","teaching_language"]].rename(
+            ["student_key","term_code","offering_id","opening","course","degree","attr","teaching_language",
+             "allocation_label","registration_label","score_ok"]].rename(
             columns={"course": "course_code"}).drop_duplicates()
         if include_roster:
             english_major = st.loc[st.department_code.eq("1002") & st.term_code.le("1142"),"student_key"]

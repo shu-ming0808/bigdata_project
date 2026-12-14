@@ -10,6 +10,8 @@
 
 目的課分析以開課系所與課號回查另一側課表。三期結果可跨多類，首個參與學期則依同時選到的課數拆票，三類票數加總等於參與起點數。可核對 `audit_menu_pathway_components.csv`、`audit_menu_first_vote_components.csv` 及相應模型。
 
+用 `uv run --locked python src/analyze_switch_course_completion.py` 比較選入、有停修或未到、以及至少一門有成績或結果的修課路徑。這個入口也依後續學期核對三門目的課的實際開班與選入。
+
 ## 在專案目錄重跑
 
 ```powershell
