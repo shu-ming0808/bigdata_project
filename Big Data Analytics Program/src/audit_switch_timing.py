@@ -177,6 +177,34 @@ def contemporaneous_case_reference(events, roster, enrolments):
     return pd.DataFrame(rows)
 
 
+def case_coenrolment(events, enrolments):
+    """Find how destination participants are distributed across anchor sections and required courses."""
+    sections, backgrounds, schedules = [], [], []
+    for target, (opening, course, lag) in TIMING_CASES.items():
+        starts = events[events.target.eq(target)].copy()
+        destination = enrolments[enrolments.opening.eq(opening) & enrolments.course_code.eq(course)
+                                  & enrolments.attr.eq("選修")]
+        links = link_windows(starts, destination.rename(columns={"opening": "destination_opening"}), (lag,))
+        starts["selected"] = starts.set_index(KEYS).index.isin(links.set_index(KEYS).index)
+        section_counts = starts.groupby(["term_code", "offering_id"]).selected.agg(starts="size", selected="sum")
+        sections.append(section_counts.reset_index().assign(target=target, course_code=course))
+        cells = starts.groupby(["term_code", "home", "position"]).selected.agg(starts="size", selected="sum")
+        backgrounds.append(cells.reset_index().assign(target=target, course_code=course))
+
+        required = enrolments[enrolments.attr.eq("必修") & enrolments.course_code.ne(target)]
+        required = required.rename(columns={"opening": "destination_opening"})
+        linked = link_windows(starts, required, (0, lag))
+        linked = linked[linked.department_code.eq(linked.destination_opening)]
+        linked = linked.merge(starts[KEYS + ["term_code", "selected"]].rename(columns={"term_code": "anchor_term"}),
+                              on=KEYS, validate="many_to_one")
+        linked = linked.drop_duplicates(KEYS + ["lag", "course_code"])
+        counts = linked.groupby(["anchor_term", "lag", "course_code"]).selected.agg(
+            took_required="size", both="sum")
+        denom = starts.groupby("term_code").selected.agg(starts="size", selected="sum")
+        schedules.append(counts.join(denom, on="anchor_term").reset_index().assign(target=target))
+    return [pd.concat(group, ignore_index=True) for group in (sections, backgrounds, schedules)]
+
+
 def main():
     source, english, enrolments, catalog, _, roster = load(audit=True, include_roster=True)
     events = eligible(construct(source)).reset_index(drop=True)
@@ -195,6 +223,9 @@ def main():
     save("timing_case_path_recoding", pd.concat([primary[0], visible[0]], ignore_index=True))
     save("timing_case_all_language_slots", pd.concat([primary[1], visible[1]], ignore_index=True))
     save("timing_case_contemporaneous_reference", contemporaneous_case_reference(same_courses, roster, enrolments))
+    for label, data in zip(("sections", "background", "required_overlap"),
+                           case_coenrolment(same_courses, enrolments), strict=True):
+        save(f"timing_case_{label}", data)
     print(f"Reconciled second- and third-term routes for {len(events)} starts.", flush=True)
 
 

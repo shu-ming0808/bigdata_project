@@ -34,6 +34,8 @@
 
 `audit_timing_case_contemporaneous_reference.csv` 另外列出與起點學生在日曆學期、所屬系所和觀察位置相同，但當期未見選入起點課的參照學生。參照格至少五人，並列出受涵蓋的起點人數與標準化參照率。觀察位置依首次可見學期推算。
 
+`audit_timing_case_sections.csv`、`audit_timing_case_background.csv` 與 `audit_timing_case_required_overlap.csv` 核對起點班別、是否本系、觀察位置及同期共同修讀的本系必修。這些表以起點為分母，逐課列交集，供本機查核。
+
 ## 在專案目錄重跑
 
 ```powershell
