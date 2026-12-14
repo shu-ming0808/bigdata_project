@@ -12,6 +12,8 @@
 
 用 `uv run --locked python src/analyze_switch_course_completion.py` 比較選入、有停修或未到、以及至少一門有成績或結果的修課路徑。這個入口也依後續學期核對三門目的課的實際開班與選入。
 
+用 `uv run --locked python src/analyze_required_course_entry.py` 從同系可見起始批次檢查必修轉英語後是否延後選入。程式用轉換前的眾數定義一般修課學期，納入仍在同系但未選課者，並回查課群選項、中文比較課及追蹤缺漏界限。
+
 ## 在專案目錄重跑
 
 ```powershell
