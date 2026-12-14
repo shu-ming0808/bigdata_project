@@ -12,7 +12,10 @@ def compare_windows(anchors, primary_codes):
         observed = observed_followup(anchors, horizon)
         provisional = observed.order.add(horizon).eq(ORDER["1151"])
         standard = observed[~provisional]
-        for label, codes in [("primary_courses", primary_codes), ("all_candidates", observed.target.unique())]:
+        standard_codes = eligible(standard).target.unique()
+        scopes = [("primary_courses", primary_codes), ("standard_courses", standard_codes),
+                  ("all_candidates", observed.target.unique())]
+        for label, codes in scopes:
             fixed = {}
             for scope, sample in [("through_1142", standard), ("include_1151", observed)]:
                 data = eligible(sample[sample.target.isin(codes)]).copy()

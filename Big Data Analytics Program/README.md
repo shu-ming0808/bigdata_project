@@ -38,7 +38,7 @@
 
 `audit_timing_destination_degree_counts.csv` 和 `audit_timing_destination_degree_models.csv` 固定學生樣本，分別以全英語學士班、碩博士班或所有學制重建三期路徑。分類依開課班別的學制欄位，研究對象仍為大學部學生。
 
-用 `uv run --locked python src/audit_provisional_followup.py` 將 1151 暫行選課紀錄作為追蹤末期的敏感度檢查，比較追蹤至 1142 與 1151 的選入比例。結果另存 `audit_provisional_followup_*.csv`。主分析使用 1142 作為追蹤上限。
+用 `uv run --locked python src/audit_provisional_followup.py` 將 1151 暫行選課紀錄作為追蹤末期的敏感度檢查，比較追蹤至 1142 與 1151 的選入比例，並固定原先達門檻的課程組成重算。結果另存 `audit_provisional_followup_*.csv`。主分析使用 1142 作為追蹤上限。
 
 ## 在專案目錄重跑
 
