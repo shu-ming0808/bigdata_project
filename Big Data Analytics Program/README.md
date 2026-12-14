@@ -36,6 +36,8 @@
 
 `audit_timing_case_sections.csv`、`audit_timing_case_background.csv` 與 `audit_timing_case_required_overlap.csv` 核對起點班別、是否本系、觀察位置及同期共同修讀的本系必修。這些表以起點為分母，逐課列交集，供本機查核。
 
+`audit_timing_destination_degree_counts.csv` 和 `audit_timing_destination_degree_models.csv` 固定學生樣本，分別以全英語學士班、碩博士班或所有學制重建三期路徑。分類依開課班別的學制欄位，研究對象仍為大學部學生。
+
 ## 在專案目錄重跑
 
 ```powershell

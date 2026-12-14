@@ -2,7 +2,7 @@
 import numpy as np
 import pandas as pd
 
-from analyze_switch_paths import ORDER, TERMS, construct, eligible, load, weighted_design
+from analyze_switch_paths import ORDER, TERMS, construct, eligible, fit, load, weighted_design
 from analyze_switch_transitions import broad_followup_anchors, observed_followup
 from audit_switch_pathways import FIXED, KEYS, link_windows, save
 
@@ -205,6 +205,34 @@ def case_coenrolment(events, enrolments):
     return [pd.concat(group, ignore_index=True) for group in (sections, backgrounds, schedules)]
 
 
+def timing_by_destination_degree(events, english, sample):
+    links = link_windows(events, english.rename(columns={"opening": "destination_opening"}), (1, 2, 3))
+    starts = events.set_index(KEYS)
+    known_non_bachelor = {"碩士班", "博士班", "碩博同修"}
+    selections = {
+        "all": links,
+        "bachelor": links[links.degree.eq("學士班")],
+        "bachelor_or_other": links[~links.degree.isin(known_non_bachelor)],
+        "graduate": links[links.degree.isin(known_non_bachelor)],
+    }
+    counts, estimates = [], []
+    for scope, selected in selections.items():
+        columns = [starts.index.isin(selected[selected.lag.eq(lag)].set_index(KEYS).index)
+                   for lag in (1, 2, 3)]
+        sequences = ["".join(map(str, row)) for row in np.column_stack(columns).astype(int)]
+        if scope == "all" and sequences != starts.seq.tolist():
+            raise ValueError("Degree-specific links must reproduce each original sequence")
+        scoped = events.assign(degree_sequence=sequences)
+        scoped["only_second"] = scoped.degree_sequence.eq("010").astype(int)
+        scoped["only_third"] = scoped.degree_sequence.eq("001").astype(int)
+        scoped["timing"] = scoped.only_third - scoped.only_second
+        counts.append(scoped.groupby("post", as_index=False).agg(
+            starts=("seq", "size"), only_second=("only_second", "sum"), only_third=("only_third", "sum"))
+            .assign(sample=sample, scope=scope))
+        estimates.append(dict(sample=sample, **fit(scoped, FIXED, scope, "timing")))
+    return pd.concat(counts, ignore_index=True), pd.DataFrame(estimates)
+
+
 def main():
     source, english, enrolments, catalog, _, roster = load(audit=True, include_roster=True)
     events = eligible(construct(source)).reset_index(drop=True)
@@ -226,6 +254,10 @@ def main():
     for label, data in zip(("sections", "background", "required_overlap"),
                            case_coenrolment(same_courses, enrolments), strict=True):
         save(f"timing_case_{label}", data)
+    scopes = [timing_by_destination_degree(data, english, label) for label, data in
+              [("primary", events), ("visible", same_courses)]]
+    save("timing_destination_degree_counts", pd.concat([pair[0] for pair in scopes], ignore_index=True))
+    save("timing_destination_degree_models", pd.concat([pair[1] for pair in scopes], ignore_index=True))
     print(f"Reconciled second- and third-term routes for {len(events)} starts.", flush=True)
 
 
