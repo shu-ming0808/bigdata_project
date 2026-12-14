@@ -7,6 +7,9 @@ from analyze_switch_transitions import broad_followup_anchors, observed_followup
 from audit_switch_pathways import FIXED, KEYS, link_windows, save
 
 
+TIMING_CASES = {"OS2008": ("2006", "OS7086", 2), "CH2006": ("3004", "CH8071", 3)}
+
+
 def timing_decomposition(events):
     events = events.assign(timing=events.seq.eq("001").astype(int) - events.seq.eq("010").astype(int))
     counts = events.groupby(["target", "post"]).timing.agg(starts="size", rate="mean")
@@ -54,9 +57,8 @@ def timing_destination_votes(events, english):
 
 
 def timing_case_calendar(events, catalog, enrolments):
-    anchors = {"OS2008": ("2006", "OS7086", 2), "CH2006": ("3004", "CH8071", 3)}
     rows = []
-    for target, (opening, course, lag) in anchors.items():
+    for target, (opening, course, lag) in TIMING_CASES.items():
         subset = events[events.target.eq(target)].copy()
         catalog_case = catalog[catalog.opening.eq(opening) & catalog.course_code.eq(course)
                                & catalog.solo & catalog.professional & catalog.attr.eq("選修")]
@@ -78,6 +80,63 @@ def timing_case_calendar(events, catalog, enrolments):
     return pd.concat(rows, ignore_index=True)
 
 
+def language_invariant_case_paths(events, catalog, enrolments, sample):
+    """Recode one actual course at a time while holding all starts and terms fixed."""
+    elective = enrolments[enrolments.attr.eq("選修")].rename(columns={"opening": "destination_opening"})
+    summaries, slots = [], []
+    for target, (opening, course, focus) in TIMING_CASES.items():
+        starts = events[events.target.eq(target)].copy().set_index(KEYS)
+        links = link_windows(starts.reset_index(), elective, (1, 2, 3))
+        is_case = links.destination_opening.eq(opening) & links.course_code.eq(course)
+        is_english = links.teaching_language.eq("英語")
+        course_links = links[is_case]
+        options = catalog[catalog.opening.eq(opening) & catalog.course_code.eq(course)
+                          & catalog.solo & catalog.professional & catalog.attr.eq("選修")]
+        availability = options.groupby("order").lang.agg(
+            english_classes=lambda lang: lang.eq("英語").sum(),
+            other_classes=lambda lang: lang.ne("英語").sum())
+        bits = {}
+        for label, selected in {
+            "observed": links[is_english],
+            "include_case_any_language": links[is_english | is_case],
+            "exclude_case": links[is_english & ~is_case],
+        }.items():
+            took = selected.set_index(KEYS + ["lag"]).index
+            bits[label] = np.column_stack([
+                pd.MultiIndex.from_arrays([starts.index.get_level_values(col) for col in KEYS] +
+                                          [np.full(len(starts), period)]).isin(took)
+                for period in (1, 2, 3)
+            ])
+        expected = starts[["bit1", "bit2", "bit3"]].to_numpy(dtype=bool)
+        if not np.array_equal(bits["observed"], expected):
+            raise ValueError(f"Rebuilt pathways must match observed pathways for {target}")
+        for label, matrix in bits.items():
+            patterns = ["".join(map(str, row)) for row in matrix.astype(int)]
+            tab = starts.assign(path=patterns).groupby(["post", "path"]).size()
+            summaries.append(tab.rename("starts").reset_index().assign(
+                sample=sample, target=target, course_code=course, definition=label))
+        for period in (1, 2, 3):
+            selection = course_links[course_links.lag.eq(period)]
+            flags = {label: starts.index.isin(rows.set_index(KEYS).index)
+                     for label, rows in {
+                         "took_course": selection,
+                         "took_english": selection[selection.teaching_language.eq("英語")],
+                         "took_other": selection[selection.teaching_language.ne("英語")],
+                     }.items()}
+            counts = starts.assign(**flags).groupby(["post", "term_code", "order"], as_index=False).agg(
+                starts=("seq", "size"), **{label: (label, "sum") for label in flags})
+            counts["destination_order"] = counts.order + period
+            counts["destination_term"] = counts.destination_order.map(dict(enumerate(TERMS)))
+            counts = counts.join(availability, on="destination_order").fillna(
+                {"english_classes": 0, "other_classes": 0})
+            if not ((counts.took_english.eq(0) | counts.english_classes.gt(0)) &
+                    (counts.took_other.eq(0) | counts.other_classes.gt(0))).all():
+                raise ValueError(f"Observed selections must have a matching offered language for {course}")
+            slots.append(counts.assign(sample=sample, target=target, course_code=course,
+                                       lag=period, focal_lag=focus).drop(columns=["order", "destination_order"]))
+    return pd.concat(summaries, ignore_index=True), pd.concat(slots, ignore_index=True)
+
+
 def main():
     source, english, enrolments, catalog, _, roster = load(audit=True, include_roster=True)
     events = eligible(construct(source)).reset_index(drop=True)
@@ -91,6 +150,10 @@ def main():
     same_courses = eligible(visible[visible.target.isin(events.target)])
     save("timing_case_calendar_visible", timing_case_calendar(same_courses, catalog, enrolments))
     save("timing_decomposition_visible", timing_decomposition(same_courses))
+    primary = language_invariant_case_paths(events, catalog, enrolments, "primary")
+    visible = language_invariant_case_paths(same_courses, catalog, enrolments, "visible")
+    save("timing_case_path_recoding", pd.concat([primary[0], visible[0]], ignore_index=True))
+    save("timing_case_all_language_slots", pd.concat([primary[1], visible[1]], ignore_index=True))
     print(f"Reconciled second- and third-term routes for {len(events)} starts.", flush=True)
 
 

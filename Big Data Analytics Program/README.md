@@ -30,6 +30,8 @@
 
 用 `uv run --locked python src/audit_switch_timing.py` 把原始時點差拆成起點課程內的變化與各課人數占比的變化。程式將每個起點的票數分給當期實際選入的目的課，核對加總能還原粗估及調整差，並回查工程數學Ⅱ、物理化學兩個案例的開班學期。原十門課以八期完整及後三期可見兩種樣本核對。輸出為本機的 `audit_timing_decomposition*.csv`、`audit_timing_destination_votes.csv` 與 `audit_timing_case_calendar*.csv`。
 
+同一程式會在各起點後三期核對兩門目的課的開班語言和實際選入，再將該目的課改按任一語言納計或從路徑移除。可在本機查閱 `audit_timing_case_all_language_slots.csv` 及 `audit_timing_case_path_recoding.csv`。
+
 ## 在專案目錄重跑
 
 ```powershell
