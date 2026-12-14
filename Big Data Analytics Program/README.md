@@ -28,7 +28,7 @@
 
 用 `uv run --locked python src/audit_switch_inference.py` 在同一個三期模型中比較按課程、開課單位與學生分組的估計區間。程式另列學生重複情形、比較資訊在各開課單位的集中程度，以及按課程或開課單位翻轉殘差符號的敏感度結果。路徑延伸把只在第二期及第三期選入分開，並在同一樣本對六類路徑與一項時點差做多重比較調整。輸出為本機的 `audit_inference_*.csv`。
 
-用 `uv run --locked python src/audit_switch_timing.py` 把原始時點差拆成起點課程內的變化與各課人數占比的變化。程式將每個起點的票數分給當期實際選入的目的課，核對加總能還原粗估及調整差，並回查工程數學Ⅱ、物理化學兩個案例的開班學期。輸出為本機的 `audit_timing_decomposition.csv`、`audit_timing_destination_votes.csv` 與 `audit_timing_case_calendar.csv`。
+用 `uv run --locked python src/audit_switch_timing.py` 把原始時點差拆成起點課程內的變化與各課人數占比的變化。程式將每個起點的票數分給當期實際選入的目的課，核對加總能還原粗估及調整差，並回查工程數學Ⅱ、物理化學兩個案例的開班學期。原十門課以八期完整及後三期可見兩種樣本核對。輸出為本機的 `audit_timing_decomposition*.csv`、`audit_timing_destination_votes.csv` 與 `audit_timing_case_calendar*.csv`。
 
 ## 在專案目錄重跑
 

@@ -3,6 +3,7 @@ import numpy as np
 import pandas as pd
 
 from analyze_switch_paths import TERMS, construct, eligible, load, weighted_design
+from analyze_switch_transitions import broad_followup_anchors, observed_followup
 from audit_switch_pathways import FIXED, KEYS, link_windows, save
 
 
@@ -78,13 +79,18 @@ def timing_case_calendar(events, catalog, enrolments):
 
 
 def main():
-    source, english, enrolments, catalog = load(audit=True)
+    source, english, enrolments, catalog, _, roster = load(audit=True, include_roster=True)
     events = eligible(construct(source)).reset_index(drop=True)
     components = timing_decomposition(events)
     destinations = timing_destination_votes(events, english)
     save("timing_decomposition", components)
     save("timing_destination_votes", destinations)
     save("timing_case_calendar", timing_case_calendar(events, catalog, enrolments))
+    anchors = broad_followup_anchors(catalog, enrolments, roster)
+    visible = observed_followup(anchors, 3)
+    same_courses = eligible(visible[visible.target.isin(events.target)])
+    save("timing_case_calendar_visible", timing_case_calendar(same_courses, catalog, enrolments))
+    save("timing_decomposition_visible", timing_decomposition(same_courses))
     print(f"Reconciled second- and third-term routes for {len(events)} starts.", flush=True)
 
 
