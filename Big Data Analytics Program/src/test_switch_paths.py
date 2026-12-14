@@ -1,4 +1,5 @@
 import unittest
+from itertools import product
 from unittest.mock import patch
 
 import numpy as np
@@ -6,9 +7,28 @@ import pandas as pd
 
 from analyze_destination_language_change import build_destination_status
 from analyze_switch_paths import compare_destination_languages, construct, eligible, fit
+from audit_switch_inference import wild_bases
 
 
 class SwitchPathsTests(unittest.TestCase):
+    def test_cluster_perturbation_matches_explicit_weighted_refits(self):
+        design = np.column_stack([np.ones(9), np.arange(9)])
+        groups = np.repeat(np.arange(3), 3)
+        membership = np.eye(3)[groups]
+        signs = np.array(list(product([-1., 1.], repeat=3)))
+        post = np.array([0., 1., 0., 1., 0., 1., 0., 1., 1.])
+        v = post - design @ np.linalg.lstsq(design, post, rcond=None)[0]
+        y = np.array([1., 0., 1., 1., 0., 1., 1., 0., 1.])
+        y -= design @ np.linalg.lstsq(design, y, rcond=None)[0]
+        delta, scores = wild_bases(design, v, y, membership, signs)
+        full_design = np.column_stack([design, post])
+        for draw, sign in enumerate(signs):
+            synthetic = y * sign[groups]
+            coefficients = np.linalg.lstsq(full_design, synthetic, rcond=None)[0]
+            residual = synthetic - full_design @ coefficients
+            self.assertAlmostEqual(delta[draw], coefficients[-1])
+            np.testing.assert_allclose(scores[draw], membership.T @ (v * residual), atol=1e-12)
+
     def test_destination_must_be_available_in_every_matched_term(self):
         starts = pd.DataFrame({"target": "X", "post": [0, 0, 1, 1], "order": [0, 2, 4, 6]})
         catalog = pd.DataFrame(

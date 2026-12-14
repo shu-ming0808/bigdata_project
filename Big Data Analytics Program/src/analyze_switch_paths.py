@@ -195,11 +195,8 @@ def eligible(x, minimum=10, terms=1):
     return x[x.target.isin(groups[groups.eq(2)].index)].copy()
 
 
-def fit(x, variables, label, outcome="any"):
-    """Course-balanced linear probability contrast, course clusters with small-sample t reference."""
-    x=x.reset_index(drop=True)
-    if len(x)==0 or x.target.nunique()<2:
-        return dict(model=label, estimable=False)
+def weighted_design(x, variables):
+    """Build the nuisance design and row weights for the course-balanced contrast."""
     size=x.groupby(["target","post"]).seq.transform("size").to_numpy()
     weights=1/size
     factors=["target"]+[v for v in variables if v not in ["future_supply","home"]]
@@ -209,8 +206,16 @@ def fit(x, variables, label, outcome="any"):
             design[col]=x[col].astype(float)
     nuis=np.column_stack([np.ones(len(x)),design])
     root=np.sqrt(weights)
+    return nuis * root[:, None], root
+
+
+def fit(x, variables, label, outcome="any"):
+    """Course-balanced linear probability contrast, course clusters with small-sample t reference."""
+    x=x.reset_index(drop=True)
+    if len(x)==0 or x.target.nunique()<2:
+        return dict(model=label, estimable=False)
+    z, root = weighted_design(x, variables)
     # Residualized treatment protects against unidentified treatment / calendar collinearity.
-    z=nuis*root[:,None]
     post=x.post.to_numpy()*root
     post-=z@np.linalg.lstsq(z,post,rcond=None)[0]
     denom=post@post
