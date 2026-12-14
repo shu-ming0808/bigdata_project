@@ -8,6 +8,8 @@
 
 用 `uv run --locked python src/analyze_switch_transitions.py` 查專業必修前兩期參與、同期其他英語授課專業必修、首次選入時的本系供給，以及同期中英並開班的資料可用性。全英語授課依開課欄位「英語」判定。研究範圍排除大一必修英文等語言學習課，以及觀察窗內屬於英美系的學生。
 
+目的課分析以開課系所與課號回查另一側課表。三期結果可跨多類，首個參與學期則依同時選到的課數拆票，三類票數加總等於參與起點數。可核對 `audit_menu_pathway_components.csv`、`audit_menu_first_vote_components.csv` 及相應模型。
+
 ## 在專案目錄重跑
 
 ```powershell
