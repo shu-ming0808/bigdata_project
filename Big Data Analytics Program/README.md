@@ -16,6 +16,8 @@
 
 用 `uv run --locked python src/analyze_required_exposure.py` 比較課程起點前兩期及同期的其他全英語專業必修，並檢查同系、同期和相近修課背景下有多少可比起點。
 
+用 `uv run --locked python src/analyze_switch_path_shapes.py` 將後三期分成未修、立即單期、延後單期、連續與中斷後返回五類。固定分母比較各類差異，並檢查放寬八期條件與改用較廣課程組成後的結果。
+
 ## 在專案目錄重跑
 
 ```powershell

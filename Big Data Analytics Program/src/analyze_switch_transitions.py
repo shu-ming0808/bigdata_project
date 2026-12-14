@@ -261,8 +261,8 @@ def sequence_sensitivity(events):
     save("participant_route_summary",composition.groupby(["post","first","one_term"]).size().rename("n").reset_index())
 
 
-def broaden_followup(catalog, enrolments, broad_roster, original):
-    """Measure sensitivity to requiring eight complete terms before an event can enter the study."""
+def broad_followup_anchors(catalog, enrolments, broad_roster):
+    """Construct course starts without requiring eight consecutive visible terms."""
     candidates = pd.read_csv(OUT/"study_courses.csv",dtype=str).rename(columns={"department":"dept_name"})
     candidates["switch"] = candidates.first_english_term.map(ORDER)
     anchors = enrolments.merge(catalog[["offering_id","course_name","dept_name","order","lang"]],
@@ -286,13 +286,24 @@ def broaden_followup(catalog, enrolments, broad_roster, original):
     for lag in (-1,1,2,3):
         key = pd.MultiIndex.from_arrays([anchors.student_key,anchors.order+lag])
         anchors[f"bit{lag}"] = lookup.reindex(key).to_numpy()
+    return anchors
+
+
+def observed_followup(anchors, horizon):
+    observed = anchors.dropna(subset=[f"bit{i}" for i in range(1,horizon+1)]).copy()
+    observed["baseline"] = observed["bit-1"].fillna(-1).astype(int)
+    observed["seq"] = observed[[f"bit{i}" for i in range(1,horizon+1)]].astype(int).astype(str).agg("".join,axis=1)
+    observed["any"] = observed.seq.str.contains("1").astype(int)
+    return observed
+
+
+def broaden_followup(catalog, enrolments, broad_roster, original):
+    """Measure sensitivity to requiring eight complete terms before an event can enter the study."""
+    anchors = broad_followup_anchors(catalog,enrolments,broad_roster)
     estimates, counts, overlap_rows = [], [], []
     main_index = original.set_index(KEYS).index
     for h in (1,2,3):
-        scope = anchors.dropna(subset=[f"bit{i}" for i in range(1,h+1)]).copy()
-        scope["baseline"] = scope["bit-1"].fillna(-1).astype(int)
-        scope["seq"] = scope[[f"bit{i}" for i in range(1,h+1)]].astype(int).astype(str).agg("".join,axis=1)
-        scope["any"] = scope.seq.str.contains("1").astype(int)
+        scope = observed_followup(anchors,h)
         for label, data in [("same_ten",scope[scope.target.isin(original.target.unique())]),("all_eligible",scope)]:
             data = eligible(data)
             model = fit(data,FIXED,f"{label}_{h}")
