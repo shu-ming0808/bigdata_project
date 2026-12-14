@@ -2,7 +2,7 @@
 
 同一門必修從中文改用英語後，修這門課的學生，接下來三學期選了哪些英語專業選修？本研究比較各課轉換前後的選課比例、時間和去向，並查核後續選修本身是否也曾改變授課語言。學生正式年級須另有逐學期學籍資料才能確認。
 
-八期學生分群描述整體修課經歷。轉換研究則將兩側學生對齊同一門必修，使用共同的三期分群、PrefixSpan 與逐課差異估計。在已授權的資料環境，先完成八期序列，再執行 `uv run --locked python src/analyze_switch_paths.py`。程式會核對本機的 22 門候選清單與八期序列頻數。各課分母、估計與去向見 `outputs/language_switch_pathways/`，其中 `study_courses.csv` 是原盤點的輸入清單。學生鍵只供本機串接。
+八期學生分群描述整體修課經歷。轉換研究則將兩側學生對齊同一門必修，使用共同的三期分群、PrefixSpan 與逐課差異估計。先依下方指令完成八期序列與候選課清單，再執行 `src/analyze_switch_paths.py`。程式會核對本機候選清單中的開課狀態與八期序列頻數。各課分母、估計與去向見 `outputs/language_switch_pathways/`。學生鍵只供本機串接。
 
 用 `uv run --locked python src/audit_switch_pathways.py` 重跑延伸分析。輸出 `audit_*.csv` 分別記錄首次參與的時間、模型對課程組成的敏感度、追蹤缺漏的界限、只計學士班課程的結果，以及兩門主要目的課的實際修課順序與學制。
 
@@ -43,10 +43,14 @@ uv sync --locked --extra reports
 uv run --locked --extra reports python src/analyze_elective_sequences.py
 uv run --locked --extra reports python src/analyze_elective_colleges.py
 uv run --locked python src/analyze_first_return.py
+uv run --locked python src/build_switch_course_manifest.py
+uv run --locked python src/analyze_switch_paths.py
 uv run --locked python -m unittest discover -s src
 ```
 
 第一個分析讀取已授權的本機 MySQL、既有 login-path 和本機系所分類規則，重建八期序列、Hamming 距離與 PAM 分群，並輸出系所開課與實際跨系選課圖。班級成績分布僅供資料稽核。第二個入口整理各學院的群別組成。第三個入口只讀八期序列頻數，計算首次再修、各期仍可追蹤的人數，以及只由選入與未選入兩種狀態組成的 PrefixSpan 片段。
+
+候選課清單由 `build_switch_course_manifest.py` 建立。程式保留原本的同季語言轉換與雙側成績筆數門檻，輸出欄位只有開課識別、轉換時點及學分穩定標誌。若檔案已存在，預設核對逐欄相等。需要比較不同來源時，可用 `--output` 指定新的本機路徑。
 
 ## 本機研究成果
 
