@@ -4,7 +4,7 @@
 
 | 資料夾 | 目的 | 說明 |
 | --- | --- | --- |
-| [Big Data Analytics Program](Big%20Data%20Analytics%20Program/README.md) | 授課語言轉換、學生路徑及學習表現關聯研究 | 共用資料清理與分析優先歸此處 |
+| [授課語言轉換與學生修課路徑研究](Big%20Data%20Analytics%20Program/README.md) | 大學部必修改用英語後，學生接下來三學期何時選英語專業選修、接著選哪門課 | 研究問題、主要發現、資料流程與重跑指令 |
 | [AI competition](AI%20competition/README.md) | Microsoft × NCU AI 創新應用競賽：EMI 課程教師候選推薦 | 獨立 Demo、推薦證據與競賽規劃 |
 
 競賽的 **[公開 Power BI 合成展示版](AI%20competition/public_demo/README.md)** 可下載操作；教師、課程與授課紀錄均為獨立虛構，沿用正式計分邏輯。此為明確可分享的展示例外，不包含下列受保護校務資料。

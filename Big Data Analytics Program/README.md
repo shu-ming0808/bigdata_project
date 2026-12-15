@@ -1,78 +1,88 @@
 # 授課語言轉換與學生修課路徑研究
 
-同一門必修從中文改用英語後，修這門課的學生，接下來三學期選了哪些英語專業選修？本研究比較各課轉換前後的選課比例、時間和去向，並查核後續選修本身是否也曾改變授課語言。學生正式年級須另有逐學期學籍資料才能確認。
+**同一門大學部必修從中文改用英語後，學生接下來三學期會更常選英語專業選修嗎？會在哪一期選，又會接著選到哪門課？**
 
-## 研究流程
+這是以國立中央大學歷年開課與修課紀錄進行的巨量資料專題。開課紀錄範圍為 1051–1151，主分析追蹤至 1142。我們以學生第一次可辨識選入同一門必修的學期為起點，往後追三期，再把看見的變化追到實際開課班別。
 
-1. 先用「學期＋流水號」把修課對到實際開課班別，再以研究用學生鍵串接逐期紀錄。以學生、學期、班別為單位處理重列，排除無法確定班別的選入、退選及抵免。三期序列的 `0` 代表該期可觀察且未選入，無法判讀的學期視為缺漏。
-2. 探索各觀察學期的英語專業選修參與率、各系可見的學士班開課，以及第一次選入後隔多少期再選。這些檢查用來決定三期追蹤窗，並提醒模型需考慮實際日曆學期與開課情況。
-3. 把首次可見選入目標必修的學期設為起點。用前後選入比例及調整模型回答「有沒有更常選」，用原始序列、PAM 和 PrefixSpan 回答「在哪一期選」，再用課號、班別、授課語言及開課學制回查「接著選了哪門課」。
+## 主要發現
 
-研究報告正文按這三個問題呈現，預設附錄集中呈現主要敏感度與查核索引。課程班數描述當期可見供給。個人選課資格、名額與意願須另有資料。
+| 想回答的問題 | 得到的結果 |
+| --- | --- |
+| **有沒有更常選？** | 考慮實際學期與可觀察的學生背景後，現有資料沒有顯示整體英語專業選修參與率明確增加。 |
+| **有沒有改到更晚才選？** | 原始序列看起來從第二期移向第三期。調整學期、學生背景及多重比較後，證據仍不足以支持普遍延後。 |
+| **差異出在哪裡？** | 逐班回查發現，有些路徑的變化來自後續課本身改用英語，有些則在授課語言維持不變時，選入比例也出現變化。只計學士班開設的選修，原先看起來往後移的現象就消失了。 |
 
-## 分析入口
+只看「有沒有選」，會把選課時間和去向合在一起。比如 `010` 和 `001` 都只選過一期，但一個在必修後第二期，另一個在第三期。把選課順序排開，再對照實際開班，才能找出原始比例的變化從哪裡出現。
 
-八期學生分群描述整體修課經歷。轉換研究則將兩側學生對齊同一門必修，使用共同的三期分群、PrefixSpan 與逐課差異估計。先依下方指令完成八期序列與候選課清單，再執行 `src/analyze_switch_paths.py`。程式會核對本機候選清單中的開課狀態與八期序列頻數。各課分母、估計與去向見 `outputs/language_switch_pathways/`。學生鍵只供本機串接。
+## 從資料到結論
 
-用 `uv run --locked python src/audit_switch_pathways.py` 重跑延伸分析。輸出 `audit_*.csv` 分別記錄首次參與的時間、模型對課程組成的敏感度、追蹤缺漏的界限、只計學士班課程的結果，以及兩門主要目的課的實際修課順序與學制。
+```mermaid
+flowchart LR
+    A["開課與修課紀錄"] --> B["配對班別、去重、處理缺漏"]
+    B --> C["探索參與時點與開課供給"]
+    C --> D["找出轉換必修，對齊後三期"]
+    D --> E["比較參與率與修課序列"]
+    E --> F["回查後續課號、語言與班別"]
+```
 
-用 `uv run --locked python src/analyze_switch_transitions.py` 查專業必修前兩期參與、同期其他英語授課專業必修、首次選入時的本系供給，以及同期中英並開班的資料可用性。全英語授課依開課欄位「英語」判定。研究範圍排除大一必修英文等語言學習課，以及觀察窗內屬於英美系的學生。
+| 步驟 | 做了什麼 |
+| --- | --- |
+| **資料處理** | 用「學期＋課程流水號」找到實際班別，用研究用學生鍵跨期連結。核對重列、停修、退選、抵免與無法確認的班別。序列中 `0` 表示該期有紀錄但沒有選入目標課，無法判讀的學期保留缺漏。 |
+| **探索性資料分析（EDA）** | 先看各期有多少人選英語專業選修、多久會再選，以及本系當期有哪些課能在課表上查到。隔一期沒修的人仍可能在第二、三期回來，因此主分析追蹤三期。 |
+| **建立比較樣本** | 先核對同一門必修的開課紀錄，選出由中文轉為全英語、前後有足夠資料的課。每個起點是一位學生第一次可辨識選入的一門必修，同一人可以提供多個起點。 |
+| **比較比例與順序** | 先算原始選入率，再調整實際學期與可見背景。用 Hamming 距離逐期比較，PAM 找整段路徑代表，PrefixSpan 找常見片段，再分辨連續選入和隔一期再選。 |
+| **查核課程去向** | 用實際課號、開課班別、授課語言及開課學制核對。分開看同一門後續課是否換語言，以及選到該課的人數是否也有變化。 |
 
-目的課分析以開課系所與課號回查另一側課表。三期結果可跨多類，首個參與學期則依同時選到的課數拆票，三類票數加總等於參與起點數。可核對 `audit_menu_pathway_components.csv`、`audit_menu_first_vote_components.csv` 及相應模型。
+研究對象為大學部學生，排除英美系、大一必修英文等語言學習課與通識。全英語依開課資料的「英語」欄值辨識。課表只能確認有開班，名額、選課資格、申請與正式學籍仍需另行取得。研究結果描述前後差異，授課語言本身的因果效果仍無法確認。
 
-用 `uv run --locked python src/analyze_switch_course_completion.py` 比較選入、有停修或未到、以及至少一門有成績或結果的修課路徑。這個入口也依後續學期核對三門目的課的實際開班與選入。
+## 程式入口
 
-用 `uv run --locked python src/analyze_required_course_entry.py` 從同系可見起始批次檢查必修轉英語後是否延後選入。程式用轉換前的眾數定義一般修課學期，納入仍在同系但未選課者，並回查課群選項、中文比較課及追蹤缺漏界限。
+| 想看什麼 | 程式 |
+| --- | --- |
+| 八期序列、分群與各系開課 | [analyze_elective_sequences.py](src/analyze_elective_sequences.py) |
+| 隔期再選與首次再選時間 | [analyze_first_return.py](src/analyze_first_return.py) |
+| 語言轉換課程篩選 | [build_switch_course_manifest.py](src/build_switch_course_manifest.py) |
+| 三期路徑、分群與前後差異 | [analyze_switch_paths.py](src/analyze_switch_paths.py) |
+| 時點差與代表課程回查 | [audit_switch_timing.py](src/audit_switch_timing.py) |
 
-用 `uv run --locked python src/analyze_required_exposure.py` 比較課程起點前兩期及同期的其他全英語專業必修，並檢查同系、同期和相近修課背景下有多少可比起點。
+<details>
+<summary>延伸查核程式</summary>
 
-用 `uv run --locked python src/analyze_switch_path_shapes.py` 將後三期分成未修、立即單期、延後單期、連續與中斷後返回五類。固定分母比較各類差異，並檢查放寬八期條件與改用較廣課程組成後的結果。
+| 查核主題 | 程式 |
+| --- | --- |
+| 分群路徑、相鄰期轉移與修課結果 | [路徑類型](src/analyze_switch_path_shapes.py)、[修課結果](src/analyze_switch_course_completion.py) |
+| 起點選入時點與同期英語必修 | [起點選入](src/analyze_required_course_entry.py)、[同期必修](src/analyze_required_exposure.py) |
+| 課程供給、平行班與目的課語言轉換 | [供給與同期比較](src/analyze_switch_transitions.py)、[平行班](src/analyze_elective_parallel_destinations.py)、[目的課語言變化](src/analyze_destination_language_change.py) |
+| 背景、學制、課序與估計區間 | [路徑查核](src/audit_switch_pathways.py)、[群聚與多重比較](src/audit_switch_inference.py)、[各學院分群](src/analyze_elective_colleges.py) |
+| 修課量、追蹤期間與暫行紀錄 | [修課門數與學分](src/analyze_elective_workload.py)、[五期追蹤](src/analyze_longer_elective_followup.py)、[暫行追蹤](src/audit_provisional_followup.py) |
 
-用 `uv run --locked python src/analyze_elective_workload.py` 重算後三期專業選修的班次及選課學分，並查中英文選修是出現在同一期還是分開各期。部分英語單列。兩種語言及總量皆保留同一個追蹤分母。
+</details>
 
-用 `uv run --locked python src/analyze_elective_parallel_destinations.py` 盤點同課同學期的中、英語專業選修，核對全校與本系的開課機會、學生實際選入，以及能否在相同課程與學期比較兩側的語言班。
+## 在授權環境重跑
 
-用 `uv run --locked python src/analyze_longer_elective_followup.py` 以五期皆可觀察的固定樣本計算逐期累積選入，並檢查遺漏期間的比例界限及逐課排除後的模型可估性。
-
-用 `uv run --locked python src/analyze_destination_language_change.py` 固定起點後的相對期別，要求目的課在對應學期都開課，再分辨另一側也開英語、整批轉英語或退回非全英語的課號。對整批轉換的課同時核對任一授課語言及英語班的選入。兩種分母口徑與較廣樣本可在 `audit_destination_language_transition_counts.csv` 查閱。
-
-用 `uv run --locked python src/audit_switch_inference.py` 在同一個三期模型中比較按課程、開課單位與學生分組的估計區間。程式另列學生重複情形、比較資訊在各開課單位的集中程度，以及按課程或開課單位翻轉殘差符號的敏感度結果。路徑延伸把只在第二期及第三期選入分開，並在同一樣本對六類路徑與一項時點差做多重比較調整。輸出為本機的 `audit_inference_*.csv`。
-
-用 `uv run --locked python src/audit_switch_timing.py` 把原始時點差拆成起點課程內的變化與各課人數占比的變化。程式將每個起點的票數分給當期實際選入的目的課，核對加總能還原粗估及調整差，並回查工程數學Ⅱ、物理化學兩個案例的開班學期。原十門課以八期完整及後三期可見兩種樣本核對。輸出為本機的 `audit_timing_decomposition*.csv`、`audit_timing_destination_votes.csv` 與 `audit_timing_case_calendar*.csv`。
-
-同一程式會在各起點後三期核對兩門目的課的開班語言和實際選入，再將該目的課改按任一語言納計或從路徑移除。可在本機查閱 `audit_timing_case_all_language_slots.csv` 及 `audit_timing_case_path_recoding.csv`。
-
-`audit_timing_case_contemporaneous_reference.csv` 另外列出與起點學生在日曆學期、所屬系所和觀察位置相同，但當期未見選入起點課的參照學生。參照格至少五人，並列出受涵蓋的起點人數與標準化參照率。觀察位置依首次可見學期推算。
-
-`audit_timing_case_sections.csv`、`audit_timing_case_background.csv` 與 `audit_timing_case_required_overlap.csv` 核對起點班別、是否本系、觀察位置及同期共同修讀的本系必修。這些表以起點為分母，逐課列交集，供本機查核。
-
-`audit_timing_destination_degree_counts.csv` 和 `audit_timing_destination_degree_models.csv` 固定學生樣本，分別以全英語學士班、碩博士班或所有學制重建三期路徑。分類依開課班別的學制欄位，研究對象仍為大學部學生。
-
-用 `uv run --locked python src/audit_provisional_followup.py` 將 1151 暫行選課紀錄作為追蹤末期的敏感度檢查，比較追蹤至 1142 與 1151 的選入比例，並固定原先達門檻的課程組成重算。結果另存 `audit_provisional_followup_*.csv`。主分析使用 1142 作為追蹤上限。
-
-## 在專案目錄重跑
+在研究專案目錄執行。實際分析需要已授權的本機 MySQL、MySQL login-path 和系所分類規則。環境設定見 [UV_SETUP.md](UV_SETUP.md)。
 
 ```powershell
 uv sync --locked --extra reports
 uv run --locked --extra reports python src/analyze_elective_sequences.py
-uv run --locked --extra reports python src/analyze_elective_colleges.py
 uv run --locked python src/analyze_first_return.py
 uv run --locked python src/build_switch_course_manifest.py
 uv run --locked python src/analyze_switch_paths.py
+uv run --locked python src/audit_switch_inference.py
+uv run --locked python src/audit_switch_timing.py
 uv run --locked python -m unittest discover -s src
 ```
 
-第一個分析讀取已授權的本機 MySQL、既有 login-path 和本機系所分類規則，重建八期序列、Hamming 距離與 PAM 分群，並輸出系所開課與實際跨系選課圖。班級成績分布僅供資料稽核。第二個入口整理各學院的群別組成。第三個入口只讀八期序列頻數，計算首次再修、各期仍可追蹤的人數，以及只由選入與未選入兩種狀態組成的 PrefixSpan 片段。
+<details>
+<summary>本機成果與報告編譯</summary>
 
-候選課清單由 `build_switch_course_manifest.py` 建立。程式保留原本的同季語言轉換與雙側成績筆數門檻，輸出欄位只有開課識別、轉換時點及學分穩定標誌。若檔案已存在，預設核對逐欄相等。需要比較不同來源時，可用 `--output` 指定新的本機路徑。
+- `outputs/elective_sequences_non_english_major/` 存放八期序列、分群及開課供給圖表。
+- `outputs/elective_return/` 存放第一次選後多久再選的分析。
+- `outputs/language_switch_pathways/` 存放候選課清單、各課分母、序列頻數、估計與案例查核。
+- `outputs/reports/英語授課專業選修_研究報告/` 存放 LaTeX 與兩版 PDF。歷次研究底稿在 `outputs/research_history/`。
 
-## 本機研究成果
+在報告所在目錄連續兩次執行 `xelatex paper.tex` 產生匯報版。要產生完整查核版，連續兩次執行 `xelatex -jobname=paper_full "\def\FullResearchAppendices{1}\input{paper.tex}"`。
 
-- `outputs/elective_return/` 有首次後多久再修的報告、固定視窗表、風險人數表及共同片段。
-- `outputs/elective_sequences_non_english_major/` 有八期分群、系所學期供給及首次再修與供給的交叉表。
-- `outputs/reports/英語授課專業選修_研究報告/paper.tex` 是可編輯的研究報告，`第二次進度.md` 是手動維護的既有匯報稿。
-- `outputs/research_history/` 保存先前研究底稿與數字來源。成績分析作為歷史研究，現行報告以後續選課為結果。
+</details>
 
-在報告所在目錄連續兩次執行 `xelatex paper.tex` 可產生精簡附錄版。若要檢視全部延伸分析，改為連續兩次執行 `xelatex -jobname=paper_full "\def\FullResearchAppendices{1}\input{paper.tex}"`，輸出為 `paper_full.pdf`。
-
-專案採 uv 鎖定環境。資料庫、來源檔、個人識別值、規則檔、實際結果及報告只在本機使用。同一倉庫另有競賽子專案，兩邊共用資料讀取模組。
+GitHub 提供研究流程與可重跑程式。受保密約定保護的校務資料、個人識別值、分析輸出及研究報告保留在本機。
